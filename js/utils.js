@@ -3,10 +3,12 @@
  * ============================================================ */
 const U = (function () {
   'use strict';
-  const state = { masked: true, role: 'hr' }; // 개인정보 마스킹(기본 ON) / 보기 모드: hr(인사팀) | lead(점장) | staff(직원)
+  const state = { masked: true, role: 'hr' }; // 개인정보 마스킹(기본 ON) / 보기 모드: hr(인사팀) | lead(팀장) | staff(사원)
 
   // "지금 화면을 보는 사람"과 볼 수 있는 범위. 인사팀은 null(전체)
   const me = () => (state.role === 'hr' ? null : HR.emp(HR.PERSONAS[state.role]));
+  // 결재·알림에서 쓰는 "나" (인사팀 보기 모드도 인사팀 담당자 한 명이다)
+  const actor = () => HR.emp(HR.PERSONAS[state.role]);
   const canSee = (e) => state.role === 'hr' || (state.role === 'lead' && e.orgId === me().orgId) || (state.role === 'staff' && e.id === me().id);
 
   // 화면에 찍는 모든 문자열은 esc()를 거친다 (XSS 방지)
@@ -64,7 +66,18 @@ const U = (function () {
     toastTimer = setTimeout(() => (el.className = 'toast'), 3200);
   }
 
-  return { state, me, canSee, esc, won, manwon, eok, pct, signed, maskName, nm, label, phone, DOW, md, monthLabel, $, $$, options, downloadCsv, toast };
+  // 결재 문서 한 줄 요약
+  const docBrief = (d) => (d.type === '휴가'
+    ? `${d.data.kind} ${md(d.data.from)}${d.data.to !== d.data.from ? '~' + md(d.data.to) : ''} (${d.data.days}일)`
+    : `${md(d.data.date)} ${d.data.start}–${d.data.end} (${d.data.hours}h)`);
+
+  /* ----- 브라우저 저장소 (자주 쓰는 메뉴·읽은 알림). 막혀 있어도 화면은 동작한다 ----- */
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('hrdemo.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('hrdemo.' + k, JSON.stringify(v)); } catch (e) { /* 저장 불가: 무시 */ } },
+  };
+
+  return { state, me, actor, store, docBrief, canSee, esc, won, manwon, eok, pct, signed, maskName, nm, label, phone, DOW, md, monthLabel, $, $$, options, downloadCsv, toast };
 })();
 
 // 각 화면 파일(js/pages/*.js)이 Pages.dashboard = {...} 형태로 자기 자신을 등록한다

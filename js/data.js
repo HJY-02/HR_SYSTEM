@@ -169,8 +169,15 @@
     C: { label: '마감', time: '14:00–22:30', hours: 7.5 },
     H: { label: '단시간', time: '17:00–22:00', hours: 5 },
     OFF: { label: '휴무', time: '', hours: 0 },
+    // 본사(사무직) 유연근무: 출근 시간대를 고르고 일부는 재택
+    F8: { label: '조기', time: '08:00–17:00', hours: 8 },
+    F9: { label: '기본', time: '09:00–18:00', hours: 8 },
+    F10: { label: '늦은', time: '10:00–19:00', hours: 8 },
+    R9: { label: '재택', time: '09:00–18:00', hours: 8 },
+    V: { label: '연차', time: '', hours: 0 },
   };
   const SHIFT_ORDER = ['O', 'M', 'C', 'H', 'OFF'];
+  const SHIFT_ORDER_HQ = ['F8', 'F9', 'F10', 'R9', 'V', 'OFF'];
   const weekEnd = fromDays(toDays(WEEK_START) + 6);
   const schedule = {}; // empId -> [7개 근무코드]
   ORGS.filter((o) => o.type === '매장').forEach((o) => {
@@ -195,6 +202,11 @@
         if (donor) schedule[donor.id][d] = need;
       });
     }
+  });
+  // 본사 직원은 평일 유연근무(출근 시간대 선택 + 일부 재택), 주말 휴무
+  employees.filter((e) => orgOf(e.orgId).type === '본사' && e.hireDate <= weekEnd && (!e.leaveDate || e.leaveDate >= WEEK_START)).forEach((e, i) => {
+    const pat = [['F9', 'F9', 'F10', 'R9', 'F9'], ['F8', 'F8', 'F9', 'F9', 'R9'], ['F10', 'F9', 'R9', 'F9', 'F8'], ['R9', 'F9', 'F9', 'F10', 'F9']][i % 4];
+    schedule[e.id] = pat.concat(['OFF', 'OFF']);
   });
   // PLANT: 홍대점 수요일 근무 인원 부족
   {
@@ -222,23 +234,54 @@
   ];
 
   /* ---------- 역할별 데모 계정 / 연장근무 신청 / 근태 / 게시판 ---------- */
-  // 점장·직원 모드로 볼 때의 "나". 성수점의 점장과, 주 55.5시간이 배정된 사원(= 직원 화면에서 경고가 보이는 케이스)
-  const PERSONAS = { lead: storeStaff['ST-SS'][0].id, staff: storeStaff['ST-SS'][2].id };
+  // 보기 모드별 "나": 인사기획팀의 팀장(lead) / 계약직 사원(staff) / 결재를 처리하는 인사팀 담당자(hr)
+  const PERSONAS = { lead: employees[0].id, staff: employees.find((e) => e.empType === '계약직').id, hr: employees[1].id };
+  // 데모 계정(사원): 자기평가 입력 → 팀장평가 흐름을 보여줄 수 있게 아직 미제출 상태로 둔다
+  { const v = evals.find((x) => x.empId === PERSONAS.staff); if (v) { v.self = null; v.mgr = null; } }
 
   const hoursBetween = (a, b) => {
     const m = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
     return (m(b) - m(a)) / 60;
   };
-  const otRequests = [
-    { id: 1, empId: storeStaff['ST-SS'][3].id, date: '2026-12-17', start: '19:00', end: '21:00', hours: 2, status: '대기', createdAt: '2026-12-14' },
-    { id: 2, empId: storeStaff['ST-SS'][1].id, date: '2026-12-18', start: '19:00', end: '22:00', hours: 3, status: '대기', createdAt: '2026-12-15' },
-    { id: 3, empId: storeStaff['ST-SS'][3].id, date: '2026-12-10', start: '19:00', end: '21:00', hours: 2, status: '승인', createdAt: '2026-12-09' },
-  ];
+  /* ----- 전자결재 문서 (휴가·연장근무) -----
+   * { id:'DOC-2026-0001', type, empId(기안자), createdAt, status:'진행'|'승인'|'반려',
+   *   step(지금 결재할 단계 index), line:[{role:'팀장'|'인사팀', empId}], signed:[{role,by,at,result}], data }
+   * 결재선: 기안 → 팀장 → 인사팀 (팀장이 기안하면 인사팀만) */
+  const docs = [];
+  let docSeq = 0;
+  const teamLead = (orgId) => employees.find((e) => e.orgId === orgId && (e.position === '팀장' || e.position === '점장') && !e.leaveDate);
+  const approvalLine = (emp) => {
+    const lead = teamLead(emp.orgId);
+    const line = lead && lead.id !== emp.id ? [{ role: '팀장', empId: lead.id }] : [];
+    return line.concat([{ role: '인사팀', empId: PERSONAS.hr }]).filter((s) => s.empId !== emp.id); // 본인 결재 단계는 건너뜀
+  };
+  const makeDoc = (type, emp, data, createdAt) => ({ id: 'DOC-2026-' + String(++docSeq).padStart(4, '0'), type, empId: emp.id, createdAt: createdAt || BASE_DATE, status: '진행', step: 0, line: approvalLine(emp), signed: [], data });
+  const addDoc = (type, emp, data) => { const d = makeDoc(type, emp, data); docs.unshift(d); return d; };
+  {
+    const E = (id) => employees.find((e) => e.id === id);
+    const sign = (d, n, by) => { for (let i = 0; i < n; i++) d.signed.push({ role: d.line[i].role, by: by[i], at: BASE_DATE, result: '승인' }); d.step = n; };
+    const d1 = makeDoc('연장근무', E(PERSONAS.staff), { date: '2026-12-17', start: '19:00', end: '21:00', hours: 2 }, '2026-12-14');
+    const d2 = makeDoc('휴가', employees[2], { kind: '연차', from: '2026-12-23', to: '2026-12-24', days: 2 }, '2026-12-15');
+    const d3 = makeDoc('휴가', E(PERSONAS.staff), { kind: '반차(오전)', from: '2026-12-10', to: '2026-12-10', days: 0.5 }, '2026-12-08');
+    sign(d3, 2, [PERSONAS.lead, PERSONAS.hr]); d3.status = '승인';
+    const d4 = makeDoc('연장근무', employees[2], { date: '2026-12-18', start: '19:00', end: '22:00', hours: 3 }, '2026-12-11');
+    sign(d4, 1, [PERSONAS.lead]);
+    const d5 = makeDoc('휴가', E(PERSONAS.lead), { kind: '연차', from: '2026-12-28', to: '2026-12-30', days: 3 }, '2026-12-12');
+    docs.push(d5, d4, d3, d2, d1);
+  }
+  const weekIdx = (date) => Math.floor((toDays(date) - toDays(WEEK_START)) / 7);
+  // 이 연장근무 문서를 포함했을 때 그 주의 예상 근로시간
+  const otProjected = (d) => {
+    const e = employees.find((x) => x.id === d.empId), w = weekIdx(d.data.date);
+    const base = w === 0 ? HR.weekStats(e.id).hours : e.weeklyHours;
+    const others = docs.filter((x) => x.type === '연장근무' && x.empId === d.empId && x.id !== d.id && x.status !== '반려' && weekIdx(x.data.date) === w).reduce((s, x) => s + x.data.hours, 0);
+    return base + others + d.data.hours;
+  };
   const attendance = {}; // empId -> { date, in:'HH:MM', out:'HH:MM' } (출퇴근 버튼으로 기록)
   const notices = [
-    { tag: '행사', title: '연말 시즌 매장 운영 안내 (12/24~12/31 영업시간 연장)', period: '2026-12-10 ~ 2026-12-31' },
+    { tag: '공지', title: '연말 휴가 사용 및 연차 소진 안내 (12/31까지)', period: '2026-12-10 ~ 2026-12-31' },
     { tag: '교육', title: '개인정보 보호 교육 이수 안내 (12/31까지)', period: '2026-12-01 ~ 2026-12-31' },
-    { tag: '행사', title: '2026 하반기 평가 일정 안내', period: '2026-11-25 ~ 2026-12-31' },
+    { tag: '공지', title: '2026 하반기 평가 일정 안내', period: '2026-11-25 ~ 2026-12-31' },
     { tag: '기타', title: '연장근로 사전 신청 방법 안내', period: '2026-01-01 ~ 2026-12-31' },
     { tag: '기타', title: '근로기준법령 게시', period: '2025-01-01 ~ 2028-12-31' },
   ];
@@ -248,8 +291,10 @@
   function leaveBalance(e) {
     const years = Math.floor((toDays(BASE_DATE) - toDays(e.hireDate)) / 365);
     const granted = years < 1 ? 11 : Math.min(25, 15 + Math.floor((years - 1) / 2));
-    const used = Math.min(granted, (hashOf(e.id) % 9) + 2);
-    return { granted, used, left: granted - used };
+    const leaves = (status) => docs.filter((d) => d.type === '휴가' && d.empId === e.id && d.status === status && d.data.kind !== '병가').reduce((s, d) => s + d.data.days, 0);
+    const used = Math.min(granted, (hashOf(e.id) % 9) + 2) + leaves('승인'); // 기존 사용분 + 승인된 신청
+    const pending = leaves('진행'); // 결재 진행 중인 신청 일수
+    return { granted, used, pending, left: granted - used };
   }
   function attendanceSummary(e) {
     const h = hashOf(e.id);
@@ -273,7 +318,7 @@
 
   /* ---------- 조회 도구 ---------- */
   const HR = {
-    PERSONAS, otRequests, attendance, notices, hoursBetween, leaveBalance, attendanceSummary, monthWork,
+    PERSONAS, docs, attendance, notices, hoursBetween, leaveBalance, attendanceSummary, monthWork, teamLead, approvalLine, addDoc, otProjected, weekIdx, SHIFT_ORDER_HQ,
     BASE_DATE, WEEK_START, MONTHS, MIN_WAGE, WEEKS_PER_MONTH,
     ORGS, POSITIONS, EMP_TYPES, SHIFTS, SHIFT_ORDER, GRADE_GUIDE,
     employees, payroll, schedule, evals, history,

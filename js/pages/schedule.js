@@ -1,13 +1,15 @@
 /* ============================================================
- * schedule.js - 근무 스케줄: 매장별 주간 근무표
- * 칸을 누르면 오픈→미들→마감→단시간→휴무 순으로 바뀌고,
+ * schedule.js - 근무 스케줄: 조직(본사 팀·매장)별 주간 근무표
+ * 칸을 누르면 (매장) 오픈→미들→마감→단시간→휴무, (본사) 조기→기본→늦은→재택→연차→휴무 순으로 바뀌고,
  * 주간 근로시간·연속근무·일별 인원 점검이 바로 다시 계산된다.
  * ============================================================ */
 Pages.schedule = (function () {
   'use strict';
-  const st = { store: 'ST-HD' };
-  // 점장은 자기 매장만, 인사팀은 모든 매장
-  const stores = () => HR.ORGS.filter((o) => o.type === '매장' && (U.state.role === 'hr' || o.id === U.me().orgId));
+  const st = { store: 'HQ-PS' };
+  // 팀장은 자기 팀만, 인사팀은 모든 조직(본사 팀 + 매장)
+  const stores = () => HR.ORGS.filter((o) => U.state.role === 'hr' || o.id === U.me().orgId);
+  const isStore = () => HR.org(st.store).type === '매장';
+  const orderOf = () => (isStore() ? HR.SHIFT_ORDER : HR.SHIFT_ORDER_HQ);
   const crewOf = (store) => HR.employees.filter((e) => e.orgId === store && HR.schedule[e.id]);
   const dates = () => [0, 1, 2, 3, 4, 5, 6].map((d) => HR.fromDays(HR.toDays(HR.WEEK_START) + d));
 
@@ -35,26 +37,29 @@ Pages.schedule = (function () {
     root.innerHTML = `
       <section class="card">
         <div class="filters">
-          <label class="field">매장<select id="fStore">${U.options(stores().map((o) => ({ value: o.id, label: o.name })), st.store)}</select></label>
+          <label class="field">조직<select id="fStore">${U.options(stores().map((o) => ({ value: o.id, label: o.name })), st.store)}</select></label>
           <span class="hint" style="margin:0">${HR.WEEK_START} ~ ${ds[6]} (이번 주) · 칸을 누르면 근무가 바뀝니다</span>
           <span class="spacer"></span>
-          <div class="legend-shifts" aria-label="근무 범례">${HR.SHIFT_ORDER.filter((c) => c !== 'OFF').map((c) => `<span class="shift ${c}" style="width:auto;padding:3px 8px">${HR.SHIFTS[c].label} ${HR.SHIFTS[c].time}</span>`).join('')}</div>
+          <div class="legend-shifts" aria-label="근무 범례">${orderOf().filter((c) => c !== 'OFF' && c !== 'V').map((c) => `<span class="shift ${c}" style="width:auto;padding:3px 8px">${HR.SHIFTS[c].label} ${HR.SHIFTS[c].time}</span>`).join('')}</div>
         </div>
         <div class="table-wrap"><table class="sched"><caption class="sr-only">${U.esc(HR.orgName(st.store))} 주간 근무표</caption>
           <thead><tr><th scope="col" class="who">직원</th>${head}<th scope="col">주간 합계</th></tr></thead>
           <tbody>${body}</tbody>
-          <tfoot>${foot('근무 인원 (4명↑)', (c) => c !== 'OFF', 4)}${foot('오픈 (1명↑)', (c) => c === 'O', 1)}${foot('마감 (1명↑)', (c) => c === 'C', 1)}</tfoot>
+          <tfoot>${isStore()
+            ? foot('근무 인원 (4명↑)', (c) => c !== 'OFF', 4) + foot('오픈 (1명↑)', (c) => c === 'O', 1) + foot('마감 (1명↑)', (c) => c === 'C', 1)
+            : foot('출근 인원 (재택 포함)', (c) => c !== 'OFF' && c !== 'V', 0) + foot('재택', (c) => c === 'R9', 0) + foot('연차', (c) => c === 'V', 0)}</tfoot>
         </table></div>
       </section>
       <section class="card" style="margin-top:16px" aria-live="polite"><h2>${U.esc(HR.orgName(st.store))} 점검 결과</h2>
         <p class="hint">주 52시간 초과·7일 연속 근무는 오류, 주 40시간 초과·인원 부족은 경고입니다. 칸을 바꾸면 즉시 다시 계산됩니다.</p>
-        <ul class="issues">${issues.map((i) => `<li class="issue ${i.sev}"><span class="t"><span class="chip ${i.sev}">${i.sev === 'error' ? '오류' : '경고'}</span> ${U.esc(i.title)}</span><span class="d">${U.esc(i.detail)}</span></li>`).join('') || '<li class="empty">이 매장은 점검 항목이 없습니다. 👍</li>'}</ul>
+        <ul class="issues">${issues.map((i) => `<li class="issue ${i.sev}"><span class="t"><span class="chip ${i.sev}">${i.sev === 'error' ? '오류' : '경고'}</span> ${U.esc(i.title)}</span><span class="d">${U.esc(i.detail)}</span></li>`).join('') || '<li class="empty">이 조직은 점검 항목이 없습니다. 👍</li>'}</ul>
       </section>`;
 
     U.$('#fStore', root).addEventListener('change', (ev) => { st.store = ev.target.value; draw(root); });
     U.$$('.shift[data-emp]', root).forEach((b) => b.addEventListener('click', () => {
       const row = HR.schedule[b.dataset.emp], d = Number(b.dataset.day);
-      row[d] = HR.SHIFT_ORDER[(HR.SHIFT_ORDER.indexOf(row[d]) + 1) % HR.SHIFT_ORDER.length];
+      const order = orderOf();
+      row[d] = order[(order.indexOf(row[d]) + 1) % order.length]; // 다른 유형 코드가 섞여 있으면 첫 코드로 시작
       draw(root, b.dataset.emp + ':' + d);
       App.refreshNav();
     }));

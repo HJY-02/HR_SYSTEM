@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>HR System · 인사기획 데모</title>
-  <meta name="description" content="인건비·근무 스케줄·평가 화면과 데이터 점검 기능을 담은 사내 HR 시스템 데모 (더미 데이터, HTML/CSS/JavaScript)" />
+  <meta name="description" content="본사 직원이 쓰는 사내 HR 시스템 데모: 전자결재·신청서·급여명세서·직원명부·인건비·근무 스케줄·평가 (더미 데이터, HTML/CSS/JavaScript)" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -18,10 +18,13 @@
     </aside>
 
     <main class="main">
-      <header class="topbar">
-        <div>
-          <h1 id="pageTitle" tabindex="-1">대시보드</h1>
-          <p class="sub" id="pageSub"></p>
+      <!-- 상단 바: 통합검색 · 알림 · 보기 모드 -->
+      <div class="gbar">
+        <div class="gsearch">
+          <svg class="gs-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input id="gs" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="gsPanel" aria-autocomplete="list"
+                 aria-label="통합검색" placeholder="통합검색  @직원  $조직  #메뉴" />
+          <div class="gs-panel" id="gsPanel" role="listbox" aria-label="검색 결과" hidden></div>
         </div>
         <div class="top-tools">
           <span class="badge-date" id="baseDate"></span>
@@ -32,9 +35,21 @@
           <label class="switch" title="이름 가운데 글자와 연락처 일부를 가립니다">
             <input type="checkbox" id="maskToggle" checked />
             <span class="track" aria-hidden="true"></span>
-            <span>개인정보 마스킹</span>
+            <span>마스킹</span>
           </label>
+          <div class="bell-wrap">
+            <button type="button" class="bell" id="bell" aria-haspopup="true" aria-expanded="false" aria-controls="notiPanel" aria-label="알림">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+              <span class="bell-badge" id="bellBadge" hidden>0</span>
+            </button>
+            <div class="noti-panel" id="notiPanel" role="dialog" aria-label="알림 목록" hidden></div>
+          </div>
         </div>
+      </div>
+
+      <header class="pagehead">
+        <h1 id="pageTitle" tabindex="-1">대시보드</h1>
+        <p class="sub" id="pageSub"></p>
       </header>
 
       <div id="view"></div>
@@ -48,8 +63,13 @@
   <script src="js/utils.js"></script>
   <script src="js/checks.js"></script>
   <script src="js/charts.js"></script>
+  <script src="js/notify.js"></script>
   <script src="js/pages/home.js"></script>
   <script src="js/pages/approvals.js"></script>
+  <script src="js/pages/request.js"></script>
+  <script src="js/pages/myinfo.js"></script>
+  <script src="js/pages/payslip.js"></script>
+  <script src="js/pages/roster.js"></script>
   <script src="js/pages/myreview.js"></script>
   <script src="js/pages/dashboard.js"></script>
   <script src="js/pages/payroll.js"></script>

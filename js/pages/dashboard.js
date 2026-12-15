@@ -53,20 +53,20 @@ Pages.dashboard = {
           <div class="note">경고 ${issues.length - errors}건 포함 총 ${issues.length}건 · 눌러서 보기</div></a>
       </div>
 
-      <div class="grid g-2">
+      <div class="grid g-main">
         <section class="card" aria-labelledby="h-trend"><h2 id="h-trend">월별 총 인건비</h2>
-          <p class="hint">기본급·수당·연장수당·회사부담 보험을 합산했습니다. 10월 이후 연장수당이 늘고 있습니다.</p>${chart}</section>
-        <section class="card" aria-labelledby="h-org"><h2 id="h-org">${U.monthLabel(cur)} 조직별 인건비</h2>
-          <p class="hint">검정: 본사 팀 · 파랑: 매장</p>${Charts.hbars(byOrg)}</section>
+          <p class="concl">${U.monthLabel(cur)} ${U.eok(tc.total)}로 전월보다 ${U.signed(Number(delta.toFixed(1)), '%')} — 10월 이후 연장수당이 늘고 있습니다.</p>${chart}</section>
+        <section class="card" aria-labelledby="h-issues"><h2 id="h-issues">먼저 확인할 항목</h2>
+          <p class="concl">${errors ? `오류 ${errors}건을 먼저 정리하세요.` : '확인이 필요한 오류가 없습니다.'}</p>
+          <ul class="issues">${issues.slice(0, 5).map((i) => `<li class="issue ${i.sev}"><span class="t"><span class="chip ${i.sev}">${i.sev === 'error' ? '오류' : '경고'}</span> ${U.esc(i.title)}</span><span class="d">${U.esc(i.detail)}</span><a href="${i.link}">확인</a></li>`).join('') || '<li class="empty">확인할 항목이 없습니다.</li>'}</ul>
+          <p style="margin-top:12px"><a href="#/checks">전체 ${issues.length}건 보기 →</a></p></section>
       </div>
 
       <div class="grid g-2e">
+        <section class="card" aria-labelledby="h-org"><h2 id="h-org">${U.monthLabel(cur)} 조직별 인건비</h2>
+          <p class="concl">${U.esc(byOrg[0].label)}이(가) ${U.manwon(byOrg[0].value)}만원으로 가장 큽니다. (검정: 본사 팀 · 파랑: 매장)</p>${Charts.hbars(byOrg)}</section>
         <section class="card" aria-labelledby="h-grade"><h2 id="h-grade">평가 등급 분포</h2>
-          <p class="hint">팀장평가가 끝난 ${mgrDone}명 기준. 파란 선은 상대평가 가이드, 5%p 넘게 초과하면 빨간색으로 표시합니다.</p>${Charts.gradeDist(counts)}</section>
-        <section class="card" aria-labelledby="h-issues"><h2 id="h-issues">먼저 확인할 항목</h2>
-          <p class="hint">심각도가 높은 순으로 6건만 보여줍니다.</p>
-          <ul class="issues">${issues.slice(0, 6).map((i) => `<li class="issue ${i.sev}"><span class="t"><span class="chip ${i.sev}">${i.sev === 'error' ? '오류' : '경고'}</span> ${U.esc(i.title)}</span><span class="d">${U.esc(i.detail)}</span><a href="${i.link}">확인</a></li>`).join('') || '<li class="empty">확인할 항목이 없습니다.</li>'}</ul>
-          <p style="margin-top:12px"><a href="#/checks">전체 ${issues.length}건 보기 →</a></p></section>
+          <p class="concl">팀장평가가 끝난 ${mgrDone}명 기준 — 파란 선은 상대평가 가이드이고, 5%p 넘게 초과하면 빨간색입니다.</p>${Charts.gradeDist(counts)}</section>
       </div>`;
   },
 };

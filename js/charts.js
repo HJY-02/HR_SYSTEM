@@ -47,8 +47,8 @@ const Charts = (function () {
   }
 
   /* 가로 막대: items=[{label,value,display,alt}] */
-  function hbars(items) {
-    const max = Math.max.apply(null, items.map((i) => i.value)) || 1;
+  function hbars(items, fixedMax) {
+    const max = fixedMax || Math.max.apply(null, items.map((i) => i.value)) || 1; // fixedMax: 상한(예: 52시간)에 맞춰 길이를 비교하고 싶을 때
     return `<ul class="hbars">${items
       .map((i) => `<li><span>${esc(i.label)}</span><span class="bar" aria-hidden="true"><span class="${i.alt ? 'alt' : ''}" style="width:${((i.value / max) * 100).toFixed(1)}%"></span></span><span class="v">${esc(i.display)}</span></li>`)
       .join('')}</ul>`;
@@ -70,5 +70,23 @@ const Charts = (function () {
       .join('')}</div>`;
   }
 
-  return { stacked, legend, hbars, gradeDist };
+  /* 세로 막대(요일별 시간 등): o={labels, values, hi(강조할 막대 index), max, fmt, ariaLabel}
+   * 강조 막대는 검정, 나머지는 연한 파랑. 0인 날은 짧은 회색 선으로 보여 준다. */
+  function bars(o) {
+    const W = 520, H = o.height || 230, pl = 34, pr = 8, pt = 26, pb = 28, n = o.labels.length;
+    const { step, max } = niceMax(o.max || Math.max.apply(null, o.values));
+    const bw = (W - pl - pr) / n, y = (v) => pt + (H - pt - pb) * (1 - v / max);
+    let g = '';
+    for (let t = 0; t <= 4; t++) g += `<line class="grid-line" x1="${pl}" x2="${W - pr}" y1="${y(step * t)}" y2="${y(step * t)}"/><text x="${pl - 6}" y="${y(step * t) + 4}" text-anchor="end">${step * t}</text>`;
+    let b = '';
+    o.values.forEach((v, i) => {
+      const x = pl + bw * i + bw * 0.18, w = bw * 0.64, h = Math.max(v ? 3 : 2, y(0) - y(v));
+      const fill = v === 0 ? '#d8dbe2' : i === o.hi ? 'var(--ink)' : '#b9cffc';
+      b += `<rect x="${x.toFixed(1)}" y="${(y(0) - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${fill}"><title>${esc(o.labels[i])} ${esc(o.fmt(v))}</title></rect>`;
+      b += `<text class="tot" x="${(x + w / 2).toFixed(1)}" y="${(y(0) - h - 6).toFixed(1)}" text-anchor="middle">${v ? esc(o.fmt(v)) : ''}</text><text x="${(x + w / 2).toFixed(1)}" y="${H - 9}" text-anchor="middle"${i === o.hi ? ' font-weight="700"' : ''}>${esc(o.labels[i])}</text>`;
+    });
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.ariaLabel + ': ' + o.labels.map((l, i) => l + ' ' + o.fmt(o.values[i])).join(', '))}">${g}${b}</svg>`;
+  }
+
+  return { stacked, legend, hbars, gradeDist, bars };
 })();
