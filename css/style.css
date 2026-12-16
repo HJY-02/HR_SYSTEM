@@ -506,3 +506,15 @@ dialog .field { margin-top: 12px; }
 @media (max-width: 520px) { .g-kpi4 { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media print { .side, .top-tools, .btn { display: none; } .app { display: block; } }
+
+/* ---------- 인사 일괄 입력 ---------- */
+.bulk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bulk-bar .hint { margin: 0 0 0 auto; }
+.bulk-table th, .bulk-table td { padding: 6px; white-space: nowrap; }
+.bulk-table td { vertical-align: middle; }
+.bulk-table td:first-child { color: var(--muted); }
+.bulk-table input, .bulk-table select { height: 32px; padding-left: 8px; padding-right: 4px; }
+.bulk-table [aria-invalid='true'] { border-color: var(--error); background: var(--error-soft); }
+.bulk-table .msg-row td { padding-top: 0; white-space: normal; text-align: left; }
+.bulk-table .result .err { display: inline-block; margin-right: 16px; color: var(--error); font-size: 0.8rem; }
+.bulk .banner ul { margin: 6px 0; padding-left: 18px; }

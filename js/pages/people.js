@@ -197,6 +197,7 @@ Pages.people = (function () {
   }
 
   return {
+    FORMS, REASONS, // 일괄 입력(bulk.js)이 같은 검증·반영 규칙을 쓴다
     mount(root) {
       root.innerHTML = `
         <div class="grid g-form">
@@ -207,7 +208,7 @@ Pages.people = (function () {
               <label class="field"><span>사번/성명</span><input name="q" type="search" placeholder="사번 또는 이름" value="${U.esc(st.q)}" autocomplete="off" /></label>`)}
             <div class="result-bar"><span id="empCount" class="hint" role="status"></span></div>
             <div id="empTable"></div></section>
-          <section class="card"><h2>인사정보 입력</h2><p class="hint">저장하면 목록·이력·데이터 점검에 바로 반영됩니다. (새로고침하면 처음 상태로 돌아갑니다)</p>
+          <section class="card"><h2>인사정보 입력</h2><p style="margin:0 0 8px"><a class="btn small" href="#/bulk">여러 명 한 번에 입력</a></p><p class="hint">저장하면 목록·이력·데이터 점검에 바로 반영됩니다. (새로고침하면 처음 상태로 돌아갑니다)</p>
             <form id="hrForm" novalidate><div id="formBody"></div></form></section>
         </div>
         <section class="card"><h2>변경 이력</h2><p class="hint">입사·퇴사·발령·조직 변경 내역이 최근 적용일 순으로 쌓입니다.</p><div id="histTable"></div></section>`;

@@ -47,10 +47,11 @@ const App = (function () {
     { key: 'review', group: '조직·근무', roles: ['hr', 'lead'], label: '평가 관리', kw: '평가 등급 팀장평가', sub: (r) => (r === 'lead' ? '우리 팀원의 팀장평가 점수를 입력합니다.' : '2026 하반기 평가 진행 현황과 등급 분포를 관리합니다.') },
     { key: 'payroll', group: '인사 운영', roles: ['hr'], label: '인건비', kw: '급여 인건비 조회', sub: '월별 인건비를 소속·직급·고용형태별로 조회하고 내려받습니다.' },
     { key: 'people', group: '인사 운영', roles: ['hr'], label: '입사·퇴사·발령', kw: '입사 퇴사 발령 조직변경 인사정보', sub: '입사·퇴사·발령·조직 변경을 입력하고 입력 오류를 막습니다.' },
+    { key: 'bulk', group: '인사 운영', roles: ['hr'], label: '인사 일괄 입력', kw: '일괄 입사 퇴사 발령 엑셀 붙여넣기', sub: '여러 명의 입사·퇴사·발령을 표에 붙여넣고 행별 오류를 확인한 뒤 한 번에 저장합니다.' },
     { key: 'checks', group: '인사 운영', roles: ['hr'], label: '데이터 점검', kw: '오류 점검 검증', sub: '인사·급여·근무 데이터의 오류와 확인 필요 항목을 모아 봅니다.' },
   ];
   const GROUPS = ['전자결재', '나의 인사', '조직·근무', '인사 운영'];
-  const ICONS = { home: '🏠', dashboard: '📊', approvals: '✍️', request: '📝', myinfo: '🪪', payslip: '💰', myreview: '🎯', roster: '👥', schedule: '🗓️', review: '🏅', payroll: '💵', people: '🔄', checks: '🔎' };
+  const ICONS = { home: '🏠', dashboard: '📊', approvals: '✍️', request: '📝', myinfo: '🪪', payslip: '💰', myreview: '🎯', roster: '👥', schedule: '🗓️', review: '🏅', payroll: '💵', people: '🔄', bulk: '🧾', checks: '🔎' };
   ROUTES.forEach((r) => { r.icon = ICONS[r.key] || '📄'; });
   const val = (v, role) => (typeof v === 'function' ? v(role) : v);
   const role = () => U.state.role;
