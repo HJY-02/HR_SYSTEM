@@ -86,7 +86,13 @@ const U = (function () {
     set(k, v) { try { localStorage.setItem('hrdemo.' + k, JSON.stringify(v)); } catch (e) { /* 저장 불가: 무시 */ } },
   };
 
-  return { state, me, actor, store, docBrief, canSee, esc, won, manwon, eok, pct, signed, maskName, nm, label, phone, DOW, md, monthLabel, $, $$, options, downloadCsv, toast };
+  // 조회 조건 줄: 입력칸(name 필수) + [조회][초기화]. 직원명부와 같은 방식으로, 조회를 눌러야 반영된다.
+  const condBar = (fieldsHtml) => `<form class="cond-bar" novalidate>${fieldsHtml}<div class="cond-btns"><button type="submit" class="btn primary">조회</button><button type="button" class="btn" data-reset>초기화</button></div></form>`;
+  const bindCond = (form, apply, reset) => {
+    form.addEventListener('submit', (ev) => { ev.preventDefault(); apply(Object.fromEntries(new FormData(form))); });
+    form.querySelector('[data-reset]').addEventListener('click', reset);
+  };
+  return { condBar, bindCond, state, me, actor, store, docBrief, canSee, esc, won, manwon, eok, pct, signed, maskName, nm, label, phone, DOW, md, monthLabel, $, $$, options, downloadCsv, toast };
 })();
 
 // 각 화면 파일(js/pages/*.js)이 Pages.dashboard = {...} 형태로 자기 자신을 등록한다

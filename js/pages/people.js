@@ -201,12 +201,11 @@ Pages.people = (function () {
       root.innerHTML = `
         <div class="grid g-form">
           <section class="card"><h2>직원 목록</h2><p class="hint">연락처가 비어 있는 직원은 '누락'으로 표시됩니다.</p>
-            <div class="filters">
-              <label class="field">소속<select id="fOrg">${U.options([{ value: 'all', label: '전체' }].concat(HR.ORGS.map((o) => ({ value: o.id, label: o.name }))), st.org)}</select></label>
-              <label class="field">상태<select id="fStatus">${U.options([{ value: 'active', label: '재직' }, { value: 'left', label: '퇴사' }, { value: 'all', label: '전체' }], st.status)}</select></label>
-              <label class="field">검색<input id="fQ" type="search" placeholder="사번 또는 이름" value="${U.esc(st.q)}" autocomplete="off" /></label>
-              <span class="spacer"></span><span id="empCount" class="hint" style="margin:0" role="status"></span>
-            </div>
+            ${U.condBar(`
+              <label class="field"><span>소속</span><select name="org">${U.options([{ value: 'all', label: '전체' }].concat(HR.ORGS.map((o) => ({ value: o.id, label: o.name }))), st.org)}</select></label>
+              <label class="field"><span>재직상태</span><select name="status">${U.options([{ value: 'active', label: '재직' }, { value: 'left', label: '퇴사' }, { value: 'all', label: '전체' }], st.status)}</select></label>
+              <label class="field"><span>사번/성명</span><input name="q" type="search" placeholder="사번 또는 이름" value="${U.esc(st.q)}" autocomplete="off" /></label>`)}
+            <div class="result-bar"><span id="empCount" class="hint" role="status"></span></div>
             <div id="empTable"></div></section>
           <section class="card"><h2>인사정보 입력</h2><p class="hint">저장하면 목록·이력·데이터 점검에 바로 반영됩니다. (새로고침하면 처음 상태로 돌아갑니다)</p>
             <form id="hrForm" novalidate><div id="formBody"></div></form></section>
@@ -214,9 +213,9 @@ Pages.people = (function () {
         <section class="card"><h2>변경 이력</h2><p class="hint">입사·퇴사·발령·조직 변경 내역이 최근 적용일 순으로 쌓입니다.</p><div id="histTable"></div></section>`;
       drawList(root); drawForm(root); drawHistory(root);
 
-      U.$('#fOrg', root).addEventListener('change', (ev) => { st.org = ev.target.value; drawList(root); });
-      U.$('#fStatus', root).addEventListener('change', (ev) => { st.status = ev.target.value; drawList(root); });
-      U.$('#fQ', root).addEventListener('input', (ev) => { st.q = ev.target.value; drawList(root); });
+      U.bindCond(U.$('.cond-bar', root),
+        (v) => { Object.assign(st, { org: v.org, status: v.status, q: v.q.trim() }); drawList(root); },
+        () => { Object.assign(st, { org: 'all', status: 'active', q: '' }); U.$('.cond-bar', root).reset(); drawList(root); U.toast('조회 조건을 초기화했습니다.'); });
 
       const form = U.$('#hrForm', root);
       form.addEventListener('change', (ev) => {

@@ -36,10 +36,9 @@ Pages.schedule = (function () {
 
     root.innerHTML = `
       <section class="card">
-        <div class="filters">
-          <label class="field">조직<select id="fStore">${U.options(stores().map((o) => ({ value: o.id, label: o.name })), st.store)}</select></label>
-          <span class="hint" style="margin:0">${HR.WEEK_START} ~ ${ds[6]} (이번 주) · 칸을 누르면 근무가 바뀝니다</span>
-          <span class="spacer"></span>
+        <div class="cond-bar">
+          <label class="field"><span>조직</span><select id="fStore">${U.options(stores().map((o) => ({ value: o.id, label: o.name })), st.store)}</select></label>
+          <span class="hint" style="margin:0">${HR.WEEK_START} ~ ${ds[6]} (이번 주) · 조직을 고르면 바로 바뀌고, 칸을 누르면 근무가 바뀝니다</span>
           <div class="legend-shifts" aria-label="근무 범례">${orderOf().filter((c) => c !== 'OFF' && c !== 'V').map((c) => `<span class="shift ${c}" style="width:auto;padding:3px 8px">${HR.SHIFTS[c].label} ${HR.SHIFTS[c].time}</span>`).join('')}</div>
         </div>
         <div class="table-wrap"><table class="sched"><caption class="sr-only">${U.esc(HR.orgName(st.store))} 주간 근무표</caption>

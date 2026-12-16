@@ -81,24 +81,20 @@ Pages.payroll = (function () {
     mount(root) {
       root.innerHTML = `
         <section class="card">
-          <div class="filters">
-            <label class="field">월<select id="fMonth">${U.options(HR.MONTHS.map((m) => ({ value: m, label: m.replace('-', '년 ') + '월' })), st.month)}</select></label>
-            <label class="field">소속<select id="fOrg">${U.options([{ value: 'all', label: '전체' }].concat(HR.ORGS.map((o) => ({ value: o.id, label: o.name }))), st.org)}</select></label>
-            <label class="field">고용형태<select id="fType">${U.options([{ value: 'all', label: '전체' }].concat(HR.EMP_TYPES.map((t) => ({ value: t, label: t }))), st.type)}</select></label>
-            <label class="field">검색<input id="fQ" type="search" placeholder="사번 또는 이름" value="${U.esc(st.q)}" autocomplete="off" /></label>
-            <span class="spacer"></span>
-            <span id="payCount" class="hint" style="margin:0" role="status"></span>
-            <button class="btn" id="btnCsv">CSV 내보내기</button>
-          </div>
+          ${U.condBar(`
+            <label class="field"><span>기준월</span><select name="month">${U.options(HR.MONTHS.map((m) => ({ value: m, label: m.replace('-', '년 ') + '월' })), st.month)}</select></label>
+            <label class="field"><span>소속</span><select name="org">${U.options([{ value: 'all', label: '전체' }].concat(HR.ORGS.map((o) => ({ value: o.id, label: o.name }))), st.org)}</select></label>
+            <label class="field"><span>고용형태</span><select name="type">${U.options([{ value: 'all', label: '전체' }].concat(HR.EMP_TYPES.map((t) => ({ value: t, label: t }))), st.type)}</select></label>
+            <label class="field"><span>사번/성명</span><input name="q" type="search" placeholder="사번 또는 이름" value="${U.esc(st.q)}" autocomplete="off" /></label>`)}
+          <div class="result-bar"><span id="payCount" class="hint" role="status"></span><button class="btn small" id="btnCsv">CSV 내보내기</button></div>
           <div id="payTable"></div>
           <p class="hint" style="margin:10px 0 0">연장수당 = 통상시급 × 1.5 × 연장시간 · 회사부담 보험은 (기본급+연장수당)의 약 10.65%로 단순 계산한 값입니다. 팀장·점장은 포괄임금이라 연장수당이 없습니다. 이름을 누르면 6개월 상세를 볼 수 있습니다.</p>
         </section>
         <dialog id="payDlg" aria-labelledby="dlgTitle"><div class="dlg-head"><h2 id="dlgTitle"></h2><button class="btn small" id="dlgClose">닫기</button></div><div class="dlg-body" id="dlgBody"></div></dialog>`;
       drawTable(root);
-      U.$('#fMonth', root).addEventListener('change', (ev) => { st.month = ev.target.value; drawTable(root); });
-      U.$('#fOrg', root).addEventListener('change', (ev) => { st.org = ev.target.value; drawTable(root); });
-      U.$('#fType', root).addEventListener('change', (ev) => { st.type = ev.target.value; drawTable(root); });
-      U.$('#fQ', root).addEventListener('input', (ev) => { st.q = ev.target.value; drawTable(root); });
+      U.bindCond(U.$('.cond-bar', root),
+        (v) => { Object.assign(st, { month: v.month, org: v.org, type: v.type, q: v.q.trim() }); drawTable(root); },
+        () => { Object.assign(st, { month: HR.MONTHS[HR.MONTHS.length - 1], org: 'all', type: 'all', q: '' }); Pages.payroll.mount(root); U.toast('조회 조건을 초기화했습니다.'); });
       U.$('#btnCsv', root).addEventListener('click', exportCsv);
       U.$('#dlgClose', root).addEventListener('click', () => U.$('#payDlg', root).close());
       // 이벤트 위임: 표를 다시 그려도 리스너를 다시 달 필요가 없다

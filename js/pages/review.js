@@ -52,20 +52,19 @@ Pages.review = (function () {
       root.innerHTML = `
         <div class="grid g-2e" id="revSummary"></div>
         <section class="card">
-          <div class="filters">
-            <label class="field">소속<select id="fOrg">${U.options([{ value: 'all', label: '전체' }].concat(scopeOrgs().map((o) => ({ value: o.id, label: o.name }))), st.org)}</select></label>
-            <label class="field">상태<select id="fStatus">${U.options([{ value: 'all', label: '전체' }, { value: 'self', label: '자기평가 대기' }, { value: 'mgr', label: '팀장평가 대기' }, { value: 'done', label: '평가 완료' }], st.status)}</select></label>
-            <label class="field">검색<input id="fQ" type="search" placeholder="사번 또는 이름" value="${U.esc(st.q)}" autocomplete="off" /></label>
-            <span class="spacer"></span><span id="revCount" class="hint" style="margin:0" role="status"></span>
-          </div>
+          ${U.condBar(`
+            <label class="field"><span>소속</span><select name="org">${U.options([{ value: 'all', label: '전체' }].concat(scopeOrgs().map((o) => ({ value: o.id, label: o.name }))), st.org)}</select></label>
+            <label class="field"><span>진행 상태</span><select name="status">${U.options([{ value: 'all', label: '전체' }, { value: 'self', label: '자기평가 대기' }, { value: 'mgr', label: '팀장평가 대기' }, { value: 'done', label: '평가 완료' }], st.status)}</select></label>
+            <label class="field"><span>사번/성명</span><input name="q" type="search" placeholder="사번 또는 이름" value="${U.esc(st.q)}" autocomplete="off" /></label>`)}
+          <div class="result-bar"><span id="revCount" class="hint" role="status"></span></div>
           <div id="revTable"></div>
           <p class="hint" style="margin:10px 0 0">팀장평가 점수는 0~100의 정수만 입력할 수 있습니다. 비우면 미평가로 돌아갑니다.</p>
         </section>`;
       drawSummary(root);
       drawTable(root);
-      U.$('#fOrg', root).addEventListener('change', (ev) => { st.org = ev.target.value; drawTable(root); });
-      U.$('#fStatus', root).addEventListener('change', (ev) => { st.status = ev.target.value; drawTable(root); });
-      U.$('#fQ', root).addEventListener('input', (ev) => { st.q = ev.target.value; drawTable(root); });
+      U.bindCond(U.$('.cond-bar', root),
+        (v) => { Object.assign(st, { org: v.org, status: v.status, q: v.q.trim() }); drawTable(root); },
+        () => { Object.assign(st, { org: 'all', status: 'all', q: '' }); Pages.review.mount(root); U.toast('조회 조건을 초기화했습니다.'); });
       // 점수 입력: change(입력 확정) 시점에 검증한다
       U.$('#revTable', root).addEventListener('change', (ev) => {
         const input = ev.target.closest('input[data-emp]');

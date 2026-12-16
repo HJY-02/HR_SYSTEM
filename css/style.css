@@ -457,6 +457,15 @@ dialog .field { margin-top: 12px; }
 .cond-col .range input { padding: 0 4px 0 8px; font-size: 0.84rem; }
 .cond-extra { border-left: 1px solid var(--line); padding-left: 48px; }
 .cond-fold { text-align: center; border-top: 1px dashed var(--line-strong); margin-top: 10px; padding-top: 6px; }
+/* 조회 조건 줄 (인건비·평가·인사정보·데이터 점검 공통): 라벨 왼쪽 + 같은 폭 입력창 + [조회][초기화] */
+.cond-bar { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; padding: 14px 16px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fafbfd; }
+.cond-bar .field { display: grid; grid-template-columns: 64px 180px; gap: 10px; align-items: center; margin: 0; }
+.cond-bar .field > span { color: var(--muted); font-size: 0.84rem; white-space: nowrap; }
+.cond-bar .field input, .cond-bar .field select { width: 100%; max-width: none; min-width: 0; }
+.cond-bar .cond-btns { display: flex; gap: 8px; margin-left: auto; }
+.cond-bar .cond-btns .btn { min-width: 72px; }
+.result-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 8px; }
+.result-bar .hint { margin: 0; }
 .cond-actions { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
 .cond-actions .btn { min-width: 84px; }
 .req { color: var(--error); }

@@ -18,18 +18,18 @@ Pages.checks = (function () {
         <div class="card kpi"><div class="label">점검 규칙</div><div class="value">${Checks.RULES.length}<small>개</small></div><div class="note">아래에서 규칙 내용을 볼 수 있습니다</div></div>
       </div>
       <section class="card">
-        <div class="filters">
-          <label class="field">심각도<select id="fSev">${U.options([{ value: 'all', label: '전체' }, { value: 'error', label: '오류' }, { value: 'warn', label: '경고' }], st.sev)}</select></label>
-          <label class="field">분류<select id="fCat">${U.options([{ value: 'all', label: '전체' }].concat(cats.map((c) => ({ value: c, label: c }))), st.cat)}</select></label>
-          <span class="spacer"></span><span class="hint" style="margin:0" role="status">${list.length}건 표시 중</span>
-        </div>
+        ${U.condBar(`
+          <label class="field"><span>심각도</span><select name="sev">${U.options([{ value: 'all', label: '전체' }, { value: 'error', label: '오류' }, { value: 'warn', label: '경고' }], st.sev)}</select></label>
+          <label class="field"><span>분류</span><select name="cat">${U.options([{ value: 'all', label: '전체' }].concat(cats.map((c) => ({ value: c, label: c }))), st.cat)}</select></label>`)}
+        <div class="result-bar"><span class="hint" role="status">${list.length}건 표시 중</span></div>
         <ul class="issues">${list.map((i) => `<li class="issue ${i.sev}"><span class="t"><span class="chip ${i.sev}">${i.sev === 'error' ? '오류' : '경고'}</span> <span class="chip">${U.esc(i.cat)}</span> ${U.esc(i.title)}</span><span class="d">${U.esc(i.detail)}</span><a href="${i.link}">바로가기</a></li>`).join('') || '<li class="empty">조건에 맞는 항목이 없습니다.</li>'}</ul>
       </section>
       <section class="card" style="margin-top:16px"><h2>점검 규칙</h2><p class="hint">데이터가 바뀔 때마다 아래 규칙으로 다시 검사합니다. 규칙은 js/checks.js 한 곳에서 관리합니다.</p>
         <div class="table-wrap"><table><thead><tr><th>분류</th><th>심각도</th><th>내용</th></tr></thead><tbody>${Checks.RULES.map((r) => `<tr><td>${r.cat}</td><td><span class="chip ${r.sev}">${r.sev === 'error' ? '오류' : '경고'}</span></td><td>${U.esc(r.desc)}</td></tr>`).join('')}</tbody></table></div>
         <p class="hint" style="margin:10px 0 0">※ 이 화면의 오류 일부는 점검 기능을 보여주기 위해 더미 데이터에 일부러 넣어 둔 것입니다.</p></section>`;
-    U.$('#fSev', root).addEventListener('change', (ev) => { st.sev = ev.target.value; draw(root); });
-    U.$('#fCat', root).addEventListener('change', (ev) => { st.cat = ev.target.value; draw(root); });
+    U.bindCond(U.$('.cond-bar', root),
+      (v) => { Object.assign(st, { sev: v.sev, cat: v.cat }); draw(root); },
+      () => { Object.assign(st, { sev: 'all', cat: 'all' }); draw(root); U.toast('조회 조건을 초기화했습니다.'); });
   }
 
   return { mount: draw };
