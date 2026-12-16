@@ -86,7 +86,7 @@ Pages.roster = (function () {
 
   function draw(root) {
     const f = st.form;
-    const fld = (id, label, html) => `<label class="field" for="rs-${id}">${label}${html}</label>`;
+    const fld = (id, label, html) => `<label class="field" for="rs-${id}"><span>${label}</span>${html}</label>`;
     const sel = (id, items, val) => `<select id="rs-${id}" name="${id}">${U.options(items, val)}</select>`;
     const inp = (id, type, val, extra) => `<input id="rs-${id}" name="${id}" type="${type}" value="${U.esc(val)}" ${extra || ''} />`;
     const orgs = orgOptions();
@@ -109,9 +109,10 @@ Pages.roster = (function () {
           </div>
           <div class="cond-fold"><button type="button" class="btn link" id="rsFold" aria-expanded="${st.extra}" aria-controls="rsExtra">${st.extra ? '추가 조건 접기 ▲' : '추가 조건 펼치기 ▼'}</button></div>
           <p class="err" id="rsErr" role="alert" hidden></p>
+          <div class="cond-actions"><button type="submit" class="btn primary" id="rsGo">조회</button><button type="button" class="btn" id="rsReset">초기화</button></div>
         </form>
         <div class="rtool">
-          ${ibtn('rsGo', 'search', '조회')}${ibtn('rsCsv', 'down', '다운로드 (CSV)')}${ibtn('rsLink', 'link', '조회 조건 링크 복사')}
+          ${ibtn('rsCsv', 'down', '다운로드 (CSV)')}${ibtn('rsLink', 'link', '조회 조건 링크 복사')}
           <span class="menu-wrap">${ibtn('rsMore', 'dots', '더보기')}<div class="menu" id="rsMenu" hidden role="menu"></div></span>
           <span class="spacer"></span><span id="rsTime" class="hint" style="margin:0" aria-live="polite"></span>
         </div>
@@ -129,7 +130,8 @@ Pages.roster = (function () {
       drawTable(root);
     };
     form.addEventListener('submit', (ev) => { ev.preventDefault(); run(); });
-    U.$('#rsGo', root).addEventListener('click', run);
+    const reset = () => { st.form = DEFAULTS(); if (U.state.role !== 'hr') st.form.org = U.me().orgId; st.sort = { key: 'id', dir: 1 }; draw(root); st.applied = Object.assign({}, st.form); drawTable(root); U.toast('조회 조건을 초기화했습니다.'); };
+    U.$('#rsReset', root).addEventListener('click', reset);
     U.$('#rsFold', root).addEventListener('click', () => { st.form = read(); st.extra = !st.extra; draw(root); U.$('#rsFold', root).focus(); drawTable(root); });
     U.$('#rsTable', root).addEventListener('click', (ev) => {
       menu.hidden = true;
@@ -157,7 +159,7 @@ Pages.roster = (function () {
     more.addEventListener('click', (ev) => { ev.stopPropagation(); menu.hidden = !menu.hidden; more.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) menu.innerHTML = menuHtml(); });
     menu.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      if (ev.target.closest('[data-m="reset"]')) { st.form = DEFAULTS(); if (U.state.role !== 'hr') st.form.org = U.me().orgId; st.sort = { key: 'id', dir: 1 }; menu.hidden = true; draw(root); st.applied = Object.assign({}, st.form); drawTable(root); U.toast('조회 조건을 초기화했습니다.'); return; }
+      if (ev.target.closest('[data-m="reset"]')) { reset(); return; }
       const c = ev.target.closest('[data-col]');
       if (c) { const s = colsOn(); if (c.checked) s.add(c.dataset.col); else s.delete(c.dataset.col); U.store.set('rosterCols', Array.from(s)); c.parentElement.setAttribute('aria-checked', String(c.checked)); drawTable(root); }
     });

@@ -67,9 +67,18 @@ const U = (function () {
   }
 
   // 결재 문서 한 줄 요약
-  const docBrief = (d) => (d.type === '휴가'
-    ? `${d.data.kind} ${md(d.data.from)}${d.data.to !== d.data.from ? '~' + md(d.data.to) : ''} (${d.data.days}일)`
-    : `${md(d.data.date)} ${d.data.start}–${d.data.end} (${d.data.hours}h)`);
+  const docBrief = (d) => {
+    const x = d.data;
+    switch (d.type) {
+      case '휴가': return `${x.kind} ${md(x.from)}${x.to !== x.from ? '~' + md(x.to) : ''} (${x.days}일)`;
+      case '연장근무': return `${md(x.date)} ${x.start}–${x.end} (${x.hours}h)`;
+      case '근태정정': return `${md(x.date)} ${x.kind} ${x.time}`;
+      case '재택근무': return `${md(x.date)} 재택`;
+      case '증명서': return `${x.kind} ${x.copies}부`;
+      case '정보변경': return `${x.item} 변경`;
+      default: return d.type;
+    }
+  };
 
   /* ----- 브라우저 저장소 (자주 쓰는 메뉴·읽은 알림). 막혀 있어도 화면은 동작한다 ----- */
   const store = {

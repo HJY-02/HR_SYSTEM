@@ -38,6 +38,18 @@ Pages.approvals = (function () {
       body = `<dt>휴가 종류</dt><dd>${U.esc(d.data.kind)}</dd><dt>기간</dt><dd>${d.data.from}${d.data.to !== d.data.from ? ' ~ ' + d.data.to : ''} (${d.data.days}일)</dd><dt>사유</dt><dd>${U.esc(d.data.reason || '–')}</dd>` +
         `<dt>잔여 연차</dt><dd>${lv.left}일 <small class="hint" style="margin:0">(발생 ${lv.granted} · 사용 ${lv.used}${lv.pending ? ' · 결재 중 ' + lv.pending : ''})</small></dd>`;
       if (d.data.kind !== '병가' && d.data.days > lv.left) block = `잔여 연차(${lv.left}일)보다 신청 일수(${d.data.days}일)가 많아 승인할 수 없습니다.`;
+    } else if (d.type === '근태정정') {
+      body = `<dt>정정 일자</dt><dd>${d.data.date}</dd><dt>정정 내용</dt><dd>${U.esc(d.data.kind)} → ${U.esc(d.data.time)}</dd><dt>사유</dt><dd>${U.esc(d.data.reason || '–')}</dd>`;
+    } else if (d.type === '재택근무') {
+      body = `<dt>재택 일자</dt><dd>${d.data.date}(${U.DOW[(HR.toDays(d.data.date) + 3) % 7]})</dd><dt>사유</dt><dd>${U.esc(d.data.reason || '–')}</dd>`;
+      const plan = HR.schedule[e.id] || [], idx = HR.toDays(d.data.date) - HR.toDays(HR.WEEK_START);
+      if (HR.weekIdx(d.data.date) === 0 && (plan[idx] === 'V' || plan[idx] === 'OFF')) block = '그 날은 근무표상 연차·휴무라서 재택으로 승인할 수 없습니다.';
+    } else if (d.type === '증명서') {
+      body = `<dt>증명서</dt><dd>${U.esc(d.data.kind)} ${d.data.copies}부</dd><dt>제출처</dt><dd>${U.esc(d.data.purpose)}</dd><dt>사유</dt><dd>${U.esc(d.data.reason || '–')}</dd>` +
+        `<dt>재직 정보</dt><dd>${U.esc(HR.orgName(e.orgId))} ${e.position} · ${e.empType} · 입사 ${e.hireDate}</dd>`;
+    } else if (d.type === '정보변경') {
+      const val = d.data.item === '주소' ? d.data.value : U.phone(d.data.value);
+      body = `<dt>변경 항목</dt><dd>${U.esc(d.data.item)}</dd><dt>변경 후 내용</dt><dd>${U.esc(val)}</dd><dt>사유</dt><dd>${U.esc(d.data.reason || '–')}</dd>`;
     } else {
       const p = HR.otProjected(d);
       body = `<dt>연장 일자</dt><dd>${d.data.date}(${U.DOW[(HR.toDays(d.data.date) + 3) % 7]})</dd><dt>시간</dt><dd>${d.data.start}–${d.data.end} (${d.data.hours}시간)</dd><dt>사유</dt><dd>${U.esc(d.data.reason || '–')}</dd>` +
@@ -55,11 +67,21 @@ Pages.approvals = (function () {
       (log ? `<h3 class="sub-h">결재 이력</h3><ul class="log">${log}</ul>` : '') + act;
   }
 
+  // 최종 승인된 문서를 실제 데이터에 반영한다 (이번 주 근무표, 인사정보)
+  function apply(d) {
+    const e = HR.emp(d.empId), plan = HR.schedule[e.id], day = (date) => HR.toDays(date) - HR.toDays(HR.WEEK_START);
+    if (d.type === '재택근무' && plan && HR.weekIdx(d.data.date) === 0 && ['F8', 'F9', 'F10'].includes(plan[day(d.data.date)])) plan[day(d.data.date)] = 'R9';
+    if (d.type === '휴가' && plan && d.data.kind !== '병가') {
+      for (let t = HR.toDays(d.data.from); t <= HR.toDays(d.data.to); t++) { const i = t - HR.toDays(HR.WEEK_START); if (i >= 0 && i < 5 && d.data.days >= 1) plan[i] = 'V'; }
+    }
+    if (d.type === '정보변경' && d.data.item === '연락처') e.phone = d.data.value;
+  }
+
   function act(d, kind, comment) {
     const step = d.line[d.step];
     d.signed.push({ role: step.role, by: me().id, at: HR.BASE_DATE, result: kind === 'approve' ? '승인' : '반려', comment: comment || '' });
     if (kind === 'reject') d.status = '반려';
-    else { d.step++; if (d.step >= d.line.length) d.status = '승인'; }
+    else { d.step++; if (d.step >= d.line.length) { d.status = '승인'; apply(d); } }
   }
 
   function draw(root, opts) {

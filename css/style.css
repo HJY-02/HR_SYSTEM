@@ -301,6 +301,19 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 /* ============================================================
  * 본사 직원용 HR 구조: 상단 바(통합검색·알림) · 메뉴 트리 · 결재 · 보고서형 화면
  * ============================================================ */
+/* ---- 입력 요소 공통 규격 (높이 36px, 같은 테두리·모서리·글자 크기) ---- */
+.field input, .field select, .field textarea, #gs, .role-pick select { font-size: 0.9rem; }
+.field input:not([type='checkbox']):not([type='radio']), .field select { height: 36px; padding: 0 10px; }
+.field select { padding-right: 28px; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--ink); outline: none; box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08); }
+.btn { height: 36px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--ink); }
+.btn.primary { color: #fff; }
+.btn.small { height: 30px; }
+.btn.link { height: auto; display: inline; }
+.filters .field input, .filters .field select { min-width: 0; width: auto; }
+.filters .field select { min-width: 140px; }
+.form-grid .field input, .form-grid .field select { width: 100%; }
+.form-grid .field select, .filters .field select { max-width: 240px; } /* 글자는 짧은데 선택창만 길어지는 것을 막는다 */
 [hidden] { display: none !important; } /* display 를 지정한 요소(.menu, .cond-col 등)도 hidden 이면 확실히 숨긴다 */
 textarea { font: inherit; color: inherit; }
 .field textarea { background: #fff; border: 1px solid var(--line-strong); border-radius: 8px; padding: 7px 10px; resize: vertical; width: 100%; }
@@ -357,6 +370,26 @@ textarea { font: inherit; color: inherit; }
 .udot { width: 9px; height: 9px; border-radius: 50%; background: #2563eb; display: inline-block; }
 .noti-panel .empty { padding: 24px; }
 
+/* 앱 메뉴 (구글 앱 메뉴처럼 3열 아이콘 팝업) */
+.apps-wrap { position: relative; }
+.apps-panel { position: absolute; right: 0; top: calc(100% + 8px); width: min(360px, 92vw); max-height: 78vh; overflow: auto; background: #eef0f6; border-radius: 24px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); padding: 10px; z-index: 40; }
+.apps-fav { background: #f9faff; border-radius: 18px; padding: 12px 8px 8px; margin-bottom: 8px; }
+.apps-head { display: flex; justify-content: space-between; align-items: center; padding: 0 8px 6px; }
+.apps-head h2 { font-size: 1.05rem; margin: 0; }
+.pen { min-width: 44px; height: 32px; border: 0; border-radius: 999px; background: #dbe4fb; display: grid; place-items: center; padding: 0 12px; font-size: 0.8rem; font-weight: 700; }
+.pen:hover { background: #c9d6f8; }
+.pen svg { width: 17px; height: 17px; fill: none; stroke: #333; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.apps-all { padding: 6px 4px 4px; }
+.apps-all h3 { font-size: 0.78rem; color: var(--muted); margin: 4px 10px 2px; }
+.apps-grp { font-size: 0.72rem; color: var(--muted); margin: 10px 10px 0; font-weight: 700; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+.tile { position: relative; border: 0; background: none; border-radius: 14px; padding: 12px 4px 10px; display: grid; justify-items: center; gap: 6px; text-align: center; color: var(--ink); text-decoration: none; font-size: 0.82rem; }
+.tile:hover, .tile:focus-visible { background: #e9edf5; }
+.tile .ti { font-size: 1.9rem; line-height: 1; height: 38px; display: grid; place-items: center; }
+.tile .tmark { position: absolute; top: 6px; right: 10px; width: 20px; height: 20px; border-radius: 50%; background: #2563eb; color: #fff; font-style: normal; font-weight: 700; line-height: 20px; }
+.tile.edit.on .tmark { background: #c62828; }
+.tile.edit { outline: 1px dashed #b9c3dd; outline-offset: -3px; }
+
 /* 메뉴 트리 */
 .nav-title { font-size: 0.72rem; color: #8b8f98; padding: 6px 12px 2px; }
 .nav-hr { border: 0; border-top: 1px solid #26262a; margin: 8px 4px; }
@@ -397,7 +430,7 @@ tr.clickable:hover td { background: #f7f8fa; }
 .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.85rem; }
 .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
 dialog .field { margin-top: 12px; }
-.type-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.type-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
 .type-pick button { text-align: left; border: 1px solid var(--line-strong); background: #fff; border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; }
 .type-pick button span { color: var(--muted); font-size: 0.8rem; }
 .type-pick button[aria-checked='true'] { border-color: var(--ink); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1); background: #fafafa; }
@@ -414,16 +447,18 @@ dialog .field { margin-top: 12px; }
 .slip li.sum b { font-weight: 800; }
 
 /* 보고서형 화면 (직원명부) */
-.cond { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 40px; align-items: start; }
-.cond-col { display: grid; gap: 8px; }
-.cond-col .field { flex-direction: row; align-items: center; gap: 10px; }
-.cond-col .field > :first-child:not(input):not(select) { width: 84px; flex: none; }
-.cond-col label.field { display: flex; }
-.cond-col .field input, .cond-col .field select { min-width: 0; flex: 1; padding: 5px 9px; }
-.cond-col .range { display: flex; gap: 6px; align-items: center; flex: 1; }
-.cond-col .range input { min-width: 0; }
-.cond-extra { border-left: 1px solid var(--line); padding-left: 40px; }
+/* 검색조건: 왼쪽은 라벨(고정 폭), 오른쪽은 입력(고정 폭)으로 세로 줄을 맞춘다 */
+.cond { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 48px; align-items: start; }
+.cond-col { display: grid; gap: 10px; }
+.cond-col .field { display: grid; grid-template-columns: 92px minmax(0, 280px); align-items: center; gap: 12px; color: var(--ink); font-size: 0.88rem; }
+.cond-col .field > :first-child:not(input):not(select):not(.range) { color: var(--muted); }
+.cond-col .field input, .cond-col .field select { width: 100%; min-width: 0; }
+.cond-col .range { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; }
+.cond-col .range input { padding: 0 4px 0 8px; font-size: 0.84rem; }
+.cond-extra { border-left: 1px solid var(--line); padding-left: 48px; }
 .cond-fold { text-align: center; border-top: 1px dashed var(--line-strong); margin-top: 10px; padding-top: 6px; }
+.cond-actions { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+.cond-actions .btn { min-width: 84px; }
 .req { color: var(--error); }
 .rtool { display: flex; align-items: center; gap: 4px; padding: 8px 0; }
 .ibtn { width: 34px; height: 34px; border: 1px solid transparent; background: none; border-radius: 8px; display: grid; place-items: center; padding: 0; }

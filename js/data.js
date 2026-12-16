@@ -250,12 +250,14 @@
   const docs = [];
   let docSeq = 0;
   const teamLead = (orgId) => employees.find((e) => e.orgId === orgId && (e.position === '팀장' || e.position === '점장') && !e.leaveDate);
-  const approvalLine = (emp) => {
-    const lead = teamLead(emp.orgId);
-    const line = lead && lead.id !== emp.id ? [{ role: '팀장', empId: lead.id }] : [];
-    return line.concat([{ role: '인사팀', empId: PERSONAS.hr }]).filter((s) => s.empId !== emp.id); // 본인 결재 단계는 건너뜀
+  // 결재선: 증명서·인사정보 변경은 인사팀 단독, 나머지는 팀장 → 인사팀. 본인 결재 단계는 건너뛰고, 비면 팀장이 맡는다.
+  const HR_ONLY = ['증명서', '정보변경'];
+  const approvalLine = (emp, type) => {
+    const lead = teamLead(emp.orgId), hrStep = { role: '인사팀', empId: PERSONAS.hr };
+    const line = (HR_ONLY.includes(type) ? [hrStep] : (lead ? [{ role: '팀장', empId: lead.id }] : []).concat([hrStep])).filter((s) => s.empId !== emp.id);
+    return line.length ? line : [{ role: '팀장', empId: lead ? lead.id : PERSONAS.lead }];
   };
-  const makeDoc = (type, emp, data, createdAt) => ({ id: 'DOC-2026-' + String(++docSeq).padStart(4, '0'), type, empId: emp.id, createdAt: createdAt || BASE_DATE, status: '진행', step: 0, line: approvalLine(emp), signed: [], data });
+  const makeDoc = (type, emp, data, createdAt) => ({ id: 'DOC-2026-' + String(++docSeq).padStart(4, '0'), type, empId: emp.id, createdAt: createdAt || BASE_DATE, status: '진행', step: 0, line: approvalLine(emp, type), signed: [], data });
   const addDoc = (type, emp, data) => { const d = makeDoc(type, emp, data); docs.unshift(d); return d; };
   {
     const E = (id) => employees.find((e) => e.id === id);
@@ -267,7 +269,8 @@
     const d4 = makeDoc('연장근무', employees[2], { date: '2026-12-18', start: '19:00', end: '22:00', hours: 3 }, '2026-12-11');
     sign(d4, 1, [PERSONAS.lead]);
     const d5 = makeDoc('휴가', E(PERSONAS.lead), { kind: '연차', from: '2026-12-28', to: '2026-12-30', days: 3 }, '2026-12-12');
-    docs.push(d5, d4, d3, d2, d1);
+    const d6 = makeDoc('증명서', employees[2], { kind: '재직증명서', copies: 1, purpose: '금융기관 제출', reason: '' }, '2026-12-15');
+    docs.push(d6, d5, d4, d3, d2, d1);
   }
   const weekIdx = (date) => Math.floor((toDays(date) - toDays(WEEK_START)) / 7);
   // 이 연장근무 문서를 포함했을 때 그 주의 예상 근로시간

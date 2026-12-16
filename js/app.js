@@ -38,7 +38,7 @@ const App = (function () {
         return `${U.monthLabel(cur)} 총 인건비 ${U.eok(a)}(전월 대비 ${U.signed(Number((((a - b) / b) * 100).toFixed(1)), '%')}) · 확인이 필요한 오류 ${errs}건`;
       } },
     { key: 'approvals', group: '전자결재', roles: ALL, label: '결재함', kw: '결재 승인 반려 문서', sub: '내가 처리할 결재와 내가 올린 문서의 진행 상태를 봅니다.' },
-    { key: 'request', group: '전자결재', roles: ALL, label: '신청서', kw: '휴가 연차 연장근무 신청 기안', sub: '휴가·연장근무를 신청하면 결재선이 자동으로 정해집니다.' },
+    { key: 'request', group: '전자결재', roles: ALL, label: '신청서', kw: '휴가 연차 연장근무 근태 정정 재택 증명서 인사정보 변경 신청 기안', sub: '휴가·연장근무·근태 정정·재택·증명서·인사정보 변경을 신청하면 결재선이 자동으로 정해집니다.' },
     { key: 'myinfo', group: '나의 인사', roles: ALL, label: '내 인사정보', kw: '인사카드 근속 소속 잔여연차', sub: '내 인사카드와 인사 이력, 연차 현황을 확인합니다.' },
     { key: 'payslip', group: '나의 인사', roles: ALL, label: '급여명세서', kw: '급여 월급 명세 공제', sub: '월별 지급·공제 내역과 실수령액을 확인합니다.' },
     { key: 'myreview', group: '나의 인사', roles: ['lead', 'staff'], label: '내 평가', kw: '자기평가 평가', sub: '자기평가 점수를 입력하고 진행 상태를 확인합니다.' },
@@ -50,6 +50,8 @@ const App = (function () {
     { key: 'checks', group: '인사 운영', roles: ['hr'], label: '데이터 점검', kw: '오류 점검 검증', sub: '인사·급여·근무 데이터의 오류와 확인 필요 항목을 모아 봅니다.' },
   ];
   const GROUPS = ['전자결재', '나의 인사', '조직·근무', '인사 운영'];
+  const ICONS = { home: '🏠', dashboard: '📊', approvals: '✍️', request: '📝', myinfo: '🪪', payslip: '💰', myreview: '🎯', roster: '👥', schedule: '🗓️', review: '🏅', payroll: '💵', people: '🔄', checks: '🔎' };
+  ROUTES.forEach((r) => { r.icon = ICONS[r.key] || '📄'; });
   const val = (v, role) => (typeof v === 'function' ? v(role) : v);
   const role = () => U.state.role;
   const visible = (r) => r.roles.includes(role());
@@ -72,15 +74,12 @@ const App = (function () {
   /* ---------------- 왼쪽 메뉴 트리 ---------------- */
   function renderNav(activeKey) {
     const badge = { approvals: myPending(), checks: role() === 'hr' ? Checks.run().filter((c) => c.sev === 'error').length : 0 };
-    const favs = favKeys();
     const item = (r) => {
-      const n = badge[r.key] || 0, label = val(r.label, role()), on = favs.includes(r.key);
-      return `<div class="nav-item"><a href="#/${r.key}"${r.key === activeKey ? ' aria-current="page"' : ''}><span>${label}</span>${n ? `<span class="count" aria-label="${n}건">${n}</span>` : ''}</a>` +
-        `<button type="button" class="fav${on ? ' on' : ''}" data-fav="${r.key}" aria-pressed="${on}" aria-label="${label} ${on ? '자주 쓰는 메뉴에서 빼기' : '자주 쓰는 메뉴에 넣기'}" title="${on ? '자주 쓰는 메뉴 해제' : '자주 쓰는 메뉴로 등록'}">★</button></div>`;
+      const n = badge[r.key] || 0, label = val(r.label, role());
+      return `<div class="nav-item"><a href="#/${r.key}"${r.key === activeKey ? ' aria-current="page"' : ''}><span>${label}</span>${n ? `<span class="count" aria-label="${n}건">${n}</span>` : ''}</a></div>`;
     };
     const vis = ROUTES.filter(visible);
     let html = '';
-    if (favs.length) html += `<div class="nav-favs"><div class="nav-title">★ 자주 쓰는 메뉴</div>${favs.map((k) => item(byKey(k))).join('')}<hr class="nav-hr" /></div>`;
     html += vis.filter((r) => !r.group).map(item).join('');
     html += GROUPS.filter((g) => vis.some((r) => r.group === g)).map((g) => {
       const open = openGroups.has(g), rows = vis.filter((r) => r.group === g);
@@ -121,7 +120,29 @@ const App = (function () {
     const panel = U.$('#notiPanel');
     panel.hidden = !open;
     U.$('#bell').setAttribute('aria-expanded', String(open));
-    if (open) { closeSearch(); renderNotiPanel(); }
+    if (open) { closeSearch(); setApps(false); renderNotiPanel(); }
+  }
+
+  /* ---------------- 앱 메뉴 (즐겨찾기 + 전체 메뉴, 구글 앱 메뉴처럼 3열 아이콘) ---------------- */
+  let appsEdit = false;
+  function renderApps() {
+    const favs = favKeys(), vis = ROUTES.filter(visible);
+    const tile = (r) => {
+      const on = favs.includes(r.key), label = val(r.label, role());
+      if (appsEdit) return `<button type="button" class="tile edit${on ? ' on' : ''}" data-togfav="${r.key}" aria-pressed="${on}" aria-label="${label} 즐겨찾기 ${on ? '해제' : '추가'}"><span class="ti">${r.icon}</span><span>${label}</span><i class="tmark" aria-hidden="true">${on ? '−' : '+'}</i></button>`;
+      return `<a class="tile" href="#/${r.key}" data-go><span class="ti">${r.icon}</span><span>${label}</span></a>`;
+    };
+    const favTiles = favs.map((k) => byKey(k));
+    U.$('#appsPanel').innerHTML = `<section class="apps-fav"><div class="apps-head"><h2>내 즐겨찾기</h2><button type="button" class="pen" data-edit aria-pressed="${appsEdit}" aria-label="${appsEdit ? '편집 완료' : '즐겨찾기 편집'}" title="${appsEdit ? '완료' : '편집'}">${appsEdit ? '완료' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>'}</button></div>` +
+      `<div class="tiles">${favTiles.map(tile).join('') || '<p class="hint" style="grid-column:1/-1;margin:6px 0">연필 버튼을 눌러 자주 쓰는 메뉴를 추가하세요.</p>'}</div></section>` +
+      `<section class="apps-all"><h3>${appsEdit ? '추가할 메뉴' : '전체 메뉴'}</h3>` +
+      [''].concat(GROUPS).map((g) => { const rows = vis.filter((r) => (r.group || '') === g); return rows.length ? `${g ? `<div class="apps-grp">${g}</div>` : ''}<div class="tiles">${rows.map(tile).join('')}</div>` : ''; }).join('') + '</section>';
+  }
+  function setApps(open) {
+    const p = U.$('#appsPanel');
+    p.hidden = !open;
+    U.$('#appsBtn').setAttribute('aria-expanded', String(open));
+    if (open) { closeSearch(); const n = U.$('#notiPanel'); if (!n.hidden) { n.hidden = true; U.$('#bell').setAttribute('aria-expanded', 'false'); } appsEdit = false; renderApps(); }
   }
 
   /* ---------------- 통합검색 ---------------- */
@@ -190,6 +211,7 @@ const App = (function () {
     renderNav(route.key);
     renderBell();
     setPanel(false);
+    setApps(false);
     closeSearch();
     U.$('#pageTitle').textContent = val(route.label, role());
     U.$('#pageSub').textContent = val(route.sub, role());
@@ -224,11 +246,20 @@ const App = (function () {
       render(false);
     });
 
-    // 메뉴 트리: ★ 등록, 그룹 접기
+    // 메뉴 트리: 그룹 접기
     U.$('#nav').addEventListener('click', (ev) => {
-      const fav = ev.target.closest('[data-fav]'), grp = ev.target.closest('[data-group]');
-      if (fav) { toggleFav(fav.dataset.fav); renderNav(currentKey()); const again = U.$(`[data-fav="${fav.dataset.fav}"]`); if (again) again.focus(); }
-      else if (grp) { const g = grp.dataset.group; if (openGroups.has(g)) openGroups.delete(g); else openGroups.add(g); renderNav(currentKey()); const again = U.$(`[data-group="${g}"]`); if (again) again.focus(); }
+      const grp = ev.target.closest('[data-group]');
+      if (grp) { const g = grp.dataset.group; if (openGroups.has(g)) openGroups.delete(g); else openGroups.add(g); renderNav(currentKey()); const again = U.$(`[data-group="${g}"]`); if (again) again.focus(); }
+    });
+
+    // 앱 메뉴
+    U.$('#appsBtn').addEventListener('click', (ev) => { ev.stopPropagation(); setApps(U.$('#appsPanel').hidden); });
+    U.$('#appsPanel').addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (ev.target.closest('[data-edit]')) { appsEdit = !appsEdit; renderApps(); const b = U.$('[data-edit]'); if (b) b.focus(); return; }
+      const t = ev.target.closest('[data-togfav]');
+      if (t) { toggleFav(t.dataset.togfav); renderApps(); const again = U.$(`[data-togfav="${t.dataset.togfav}"]`); if (again) again.focus(); return; }
+      if (ev.target.closest('[data-go]')) setApps(false);
     });
 
     // 알림
@@ -260,9 +291,11 @@ const App = (function () {
     document.addEventListener('click', (ev) => {
       if (!ev.target.closest('.gsearch')) closeSearch();
       if (!ev.target.closest('.bell-wrap')) setPanel(false);
+      if (!ev.target.closest('.apps-wrap')) setApps(false);
     });
     document.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape' && !U.$('#notiPanel').hidden) { setPanel(false); U.$('#bell').focus(); }
+      if (ev.key === 'Escape' && !U.$('#appsPanel').hidden) { setApps(false); U.$('#appsBtn').focus(); }
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
       if ((ev.key === '/' && !typing) || ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k')) { ev.preventDefault(); gs.focus(); }
     });
